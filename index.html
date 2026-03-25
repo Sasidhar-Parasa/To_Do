@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ML Interview Roadmap — Sasidhar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="grain"></div>
+
+<!-- ── HTML Notes Viewer Modal ── -->
+<div class="modal-overlay" id="notesModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title-area">
+        <span class="modal-title" id="modalTitle">Study Notes</span>
+        <span class="modal-day-badge" id="modalDayBadge"></span>
+      </div>
+      <div class="modal-header-actions">
+        <button class="modal-open-tab-btn" id="modalOpenTabBtn" onclick="openUploadedInNewTab()" style="display:none;" title="Open in new tab">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" style="width:11px;height:11px"><path d="M5 2H2v8h8V7M7 1h4v4M10 2L6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Open in new tab
+        </button>
+        <button class="modal-upload-btn" id="modalUploadBtn" onclick="triggerModalUpload()">Upload HTML file</button>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <iframe class="modal-iframe" id="notesIframe" style="display:none;"></iframe>
+      <div class="modal-empty" id="notesEmpty">
+        <div class="upload-area" id="uploadDropArea"
+          onclick="document.getElementById('modalFileInput').click()"
+          ondragover="event.preventDefault();this.classList.add('drag-over')"
+          ondragleave="this.classList.remove('drag-over')"
+          ondrop="handleDropUpload(event)">
+          <div class="upload-icon">&#128196;</div>
+          <div class="upload-title">Drop your HTML notes file here</div>
+          <div class="upload-hint">
+            Click to browse · .html or .htm files only<br>
+            Files are stored locally in your browser
+          </div>
+        </div>
+      </div>
+    </div>
+    <input type="file" class="modal-file-input" id="modalFileInput" accept=".html,.htm" onchange="handleModalFileChange(this)">
+  </div>
+</div>
+
+<!-- ── Toast notification ── -->
+<div class="toast" id="globalToast"></div>
+
+<!-- ── Sidebar ── -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-top">
+    <div class="sidebar-logo">
+      <span class="logo-mark">ML</span>
+      <span class="logo-text">Roadmap</span>
+    </div>
+    <div class="theme-toggle">
+      <button class="theme-btn active" data-t="dark" onclick="setTheme('dark')">Dark</button>
+      <button class="theme-btn" data-t="light" onclick="setTheme('light')">Light</button>
+    </div>
+  </div>
+
+  <div class="sidebar-progress">
+    <div class="overall-ring">
+      <svg viewBox="0 0 80 80" class="ring-svg">
+        <circle cx="40" cy="40" r="34" class="ring-bg"/>
+        <circle cx="40" cy="40" r="34" class="ring-fill" id="mainRing"/>
+      </svg>
+      <div class="ring-label">
+        <span id="overallPct">0%</span>
+        <small>complete</small>
+      </div>
+    </div>
+    <div class="mini-bars">
+      <div class="mini-bar-row">
+        <span>ML Theory</span>
+        <div class="mini-bar-track"><div class="mini-bar-fill blue" id="bar-ml"></div></div>
+        <span id="pct-ml">0%</span>
+      </div>
+      <div class="mini-bar-row">
+        <span>DSA / Coding</span>
+        <div class="mini-bar-track"><div class="mini-bar-fill green" id="bar-dsa"></div></div>
+        <span id="pct-dsa">0%</span>
+      </div>
+      <div class="mini-bar-row">
+        <span>Projects</span>
+        <div class="mini-bar-track"><div class="mini-bar-fill amber" id="bar-proj"></div></div>
+        <span id="pct-proj">0%</span>
+      </div>
+      <div class="mini-bar-row">
+        <span>System Design</span>
+        <div class="mini-bar-track"><div class="mini-bar-fill purple" id="bar-sd"></div></div>
+        <span id="pct-sd">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <nav class="sidebar-nav">
+    <div class="nav-label">Phases</div>
+    <button class="nav-item active" data-phase="1" onclick="switchPhase(1)">
+      <span class="nav-num">01</span><span>Foundation</span><span class="nav-weeks">Wk 1–2</span>
+    </button>
+    <button class="nav-item" data-phase="2" onclick="switchPhase(2)">
+      <span class="nav-num">02</span><span>Build</span><span class="nav-weeks">Wk 3–5</span>
+    </button>
+    <button class="nav-item" data-phase="3" onclick="switchPhase(3)">
+      <span class="nav-num">03</span><span>System Design</span><span class="nav-weeks">Wk 6–8</span>
+    </button>
+    <button class="nav-item" data-phase="4" onclick="switchPhase(4)">
+      <span class="nav-num">04</span><span>Apply</span><span class="nav-weeks">Wk 9–12</span>
+    </button>
+  </nav>
+
+  <div class="sidebar-stats">
+    <div class="stat-box"><span id="stat-done">0</span><small>tasks done</small></div>
+    <div class="stat-box"><span id="stat-left">0</span><small>remaining</small></div>
+    <div class="stat-box"><span id="stat-streak">0</span><small>day streak</small></div>
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">Reset task progress</button>
+</aside>
+
+<button class="mob-toggle" id="mobToggle" onclick="toggleSidebar()">☰</button>
+
+<main class="main" id="main">
+
+<!-- ════════════════════════════════════
+     PHASE 1 — FOUNDATION
+════════════════════════════════════ -->
+<section class="phase-section active" id="phase-1">
+  <div class="phase-header">
+    <div class="phase-tag p1-tag">Phase 01</div>
+    <h1 class="phase-title">ML Foundations<br><em>+ DSA Warm-up</em></h1>
+    <p class="phase-desc">Master core ML concepts and build the daily coding habit. Goal: answer any "explain this algorithm" question cold.</p>
+    <div class="phase-meta"><span>Week 1–2</span><span>·</span><span>3–4 hrs/day</span><span>·</span><span>~14 days</span></div>
+  </div>
+
+  <div class="daily-schedule">
+    <div class="schedule-slot"><div class="slot-time">Morning</div><div class="slot-label">Theory / Concepts</div><div class="slot-dur">1.5 hrs</div></div>
+    <div class="schedule-slot"><div class="slot-time">Afternoon</div><div class="slot-label">LeetCode / Coding</div><div class="slot-dur">1 hr</div></div>
+    <div class="schedule-slot"><div class="slot-time">Evening</div><div class="slot-label">Project / Build</div><div class="slot-dur">1 hr</div></div>
+    <div class="schedule-slot"><div class="slot-time">Night</div><div class="slot-label">Review + Notes</div><div class="slot-dur">30 min</div></div>
+  </div>
+
+  <div class="weeks-grid">
+    <!-- WEEK 1 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w1">Week 1</span><span class="week-title-text">ML Core Concepts</span></div>
+      <div class="week-resource"><a href="https://www.youtube.com/@statquest" target="_blank">StatQuest YouTube</a> · <a href="https://scikit-learn.org/stable/user_guide.html" target="_blank">Scikit-learn docs</a></div>
+      <div class="day-list">
+
+        <div class="day-block" data-dayid="p1-w1-mon">
+          <div class="day-tag">Mon</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Revise: linear regression, logistic regression, gradient descent — implement in NumPy from scratch</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Two Sum + Best Time to Buy Stock (Easy)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-tue">
+          <div class="day-tag">Tue</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Bias-variance tradeoff, overfitting, L1/L2 regularisation — write notes with examples</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Contains Duplicate + Valid Anagram (Easy)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-wed">
+          <div class="day-tag">Wed</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Decision trees, random forests, boosting — XGBoost intuition with sklearn demo</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Product of Array Except Self (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-thu">
+          <div class="day-tag">Thu</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Neural networks: forward pass, backpropagation, activation functions — code a 2-layer net</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Maximum Subarray + Sliding Window Maximum (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-fri">
+          <div class="day-tag">Fri</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>CNNs: conv layers, pooling, receptive fields — tie to your MDPI publication architecture</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 3Sum + Group Anagrams (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-sat">
+          <div class="day-tag">Sat</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Evaluation metrics: precision, recall, F1, AUC-ROC, NDCG — implement ALL from scratch in Python</span></label>
+            <label class="task-item" data-cat="proj"><input type="checkbox"><span>Set up GitHub repo for RAG project — write proper README with architecture diagram</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-sun">
+          <div class="day-tag">Sun</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Weekly review: write 1-page summary of what you learned. Identify gaps explicitly.</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>Revise all 8 LeetCode solutions — explain time/space complexity for each out loud</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- WEEK 2 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w1">Week 2</span><span class="week-title-text">Transformers + Embeddings</span></div>
+      <div class="week-resource"><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY" target="_blank">Karpathy — Build GPT</a> · <a href="https://huggingface.co/learn" target="_blank">HuggingFace course (free)</a></div>
+      <div class="day-list">
+
+        <div class="day-block" data-dayid="p1-w2-mon">
+          <div class="day-tag">Mon</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Attention mechanism — read "Attention is All You Need" abstract + watch Karpathy's GPT lecture</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Valid Parentheses + Min Stack (Easy/Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-tue">
+          <div class="day-tag">Tue</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>BERT vs GPT: encoder vs decoder, masked LM, causal LM — draw the architecture yourself</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Binary Search + Search in Rotated Array (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-wed">
+          <div class="day-tag">Wed</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Embeddings: word2vec, sentence transformers, cosine similarity — implement cosine sim in NumPy</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Number of 1 Bits + Reverse Bits (Easy)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-thu">
+          <div class="day-tag">Thu</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>RAG deep dive: chunking strategies, embedding models, retrieval scoring — implement WITHOUT LangChain</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Climbing Stairs + House Robber (DP intro, Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-fri">
+          <div class="day-tag">Fri</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Fine-tuning vs RAG tradeoffs — when to use each, cost/latency/quality implications</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Longest Palindromic Substring + Coin Change (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-sat">
+          <div class="day-tag">Sat</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="proj"><input type="checkbox"><span>Rebuild RAG: raw FAISS + sentence-transformers, zero LangChain — push complete working code to GitHub</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-sun">
+          <div class="day-tag">Sun</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Mock Q&amp;A: explain your RAG project out loud for 10 minutes without notes. Record yourself.</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>Review all 14+ LeetCode solutions — running total check, note which patterns feel weakest</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 2 — BUILD
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-2">
+  <div class="phase-header">
+    <div class="phase-tag p2-tag">Phase 02</div>
+    <h1 class="phase-title">Project Build<br><em>+ ML Depth</em></h1>
+    <p class="phase-desc">Build the recommendation engine end-to-end. Deploy it live. 60 LeetCode problems total by end of Week 5.</p>
+    <div class="phase-meta"><span>Week 3–5</span><span>·</span><span>3–4 hrs/day</span><span>·</span><span>~21 days</span></div>
+  </div>
+  <div class="weeks-grid">
+    <!-- Week 3 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w2">Week 3</span><span class="week-title-text">Rec Engine: Data + Model</span></div>
+      <div class="week-resource"><a href="https://grouplens.org/datasets/movielens/" target="_blank">MovieLens Dataset</a> · <a href="https://dl.acm.org/doi/10.1145/2959100.2959190" target="_blank">YouTube DNN Paper</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p2-w3-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Study two-tower architecture — read Google's YouTube recommendation paper (2016) fully</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Level Order Traversal + Max Depth Binary Tree (BFS/DFS)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Download MovieLens 1M, explore in Jupyter — user/item stats, rating distribution, cold-start analysis</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Validate BST + Lowest Common Ancestor (Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Build user tower + item tower in PyTorch — train on interaction data, log loss curve in W&amp;B</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Number of Islands + Clone Graph (Graph BFS)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Add content features (genre, year) to item tower — implement hybrid ranking logic</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Course Schedule + Pacific Atlantic Water Flow (Graph)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Evaluate: Precision@K, Recall@K, NDCG. Get numbers you can quote in interviews.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems of your choice</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-sat"><div class="day-tag">Sat</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Study collaborative filtering math: matrix factorisation, SVD — understand what your model actually does</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-sun"><div class="day-tag">Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Push all week's code to GitHub — clear commit messages, update README with results and metrics</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 4 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w2">Week 4</span><span class="week-title-text">Rec Engine: Serve + Deploy</span></div>
+      <div class="week-resource"><a href="https://cloud.google.com/run/docs/quickstarts" target="_blank">GCP Cloud Run quickstart</a> · <a href="https://faiss.ai/" target="_blank">FAISS docs</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p2-w4-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Build FAISS index from trained item embeddings — benchmark ANN query latency, hit sub-10ms</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Merge Intervals + Insert Interval (Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Wrap model in FastAPI: /recommend endpoint takes user_id, returns top-N with scores and metadata</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Top K Frequent Elements + K Closest Points (Heap)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Add Redis caching — cache recommendations with TTL, test cache hit/miss, measure latency diff</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Find Median from Data Stream + Task Scheduler (Heap)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Dockerize: Dockerfile + docker-compose (app + redis). Test full pipeline locally end-to-end.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems — pick weakest area</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Deploy to GCP Cloud Run free tier — live URL, auto-scaling config, test with curl</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Reverse Linked List + Merge Two Sorted Lists (Easy/Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-sat"><div class="day-tag">Sat</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Write final README: architecture diagram, setup guide, API examples, latency/accuracy metrics</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-sun"><div class="day-tag">Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Practice: explain entire recommendation project in 5 min without notes. Time it. Repeat till smooth.</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 5 full-width -->
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w2">Week 5</span><span class="week-title-text">MLOps + Resume Update + DSA Push</span></div>
+      <div class="week-resource"><a href="https://evidentlyai.com/" target="_blank">Evidently AI</a> · <a href="https://wandb.ai" target="_blank">Weights &amp; Biases (free)</a></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p2-w5-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>MLOps: model versioning, feature stores, data drift detection, A/B testing for ML models</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Reorder List + Remove Nth Node (Linked List)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Model monitoring: prediction drift detection — read Evidently AI docs, run on MovieLens data</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Longest Common Subsequence + Edit Distance (DP)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Quantisation + model compression: INT8, ONNX export — convert your PyTorch model to ONNX</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Word Break + Decode Ways (DP)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Update resume: quantified metrics from both projects. Add W&amp;B links. Push GitHub repos.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems — target: 55+ total by end of day</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-fri-sun"><div class="day-tag">Fri–Sun</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Full Phase 1+2 review — reread all notes, identify remaining gaps before moving to system design</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>First mock interview: ask a friend to question you on your projects for 30 min. Record it.</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p2-w5" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w5" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 3 — SYSTEM DESIGN
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-3">
+  <div class="phase-header">
+    <div class="phase-tag p3-tag">Phase 03</div>
+    <h1 class="phase-title">ML System Design<br><em>+ Mock Interviews</em></h1>
+    <p class="phase-desc">Design any production ML system in 45 minutes. Clear mock rounds consistently before applying.</p>
+    <div class="phase-meta"><span>Week 6–8</span><span>·</span><span>3–4 hrs/day</span><span>·</span><span>~21 days</span></div>
+  </div>
+  <div class="tip-box">Do NOT apply to companies before completing this phase. Product companies have 3–6 month cooling-off periods if you fail. Use your one shot wisely.</div>
+  <div class="weeks-grid">
+    <!-- Week 6 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w3">Week 6</span><span class="week-title-text">System Design Foundations</span></div>
+      <div class="week-resource"><a href="https://www.pramp.com" target="_blank">Pramp (free mocks)</a> · Book: ML System Design Interview — Ali Aminian</div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p3-w6-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Framework: clarify requirements → data → model → serving → monitoring. Write it out 5 times.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems (maintain habit)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: YouTube/Netflix recommendation system — write full design doc with diagrams</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: fraud detection system — features, model choice, latency constraints, fallback logic</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: search ranking system — query understanding, re-ranking, personalisation layers</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: LLM serving at scale — batching, KV cache, load balancing, cost optimisation</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>First full mock on Pramp: coding round (45 min) + ML fundamentals round (30 min)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-sat-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-sat-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 7 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w3">Week 7</span><span class="week-title-text">Advanced ML + Behavioural</span></div>
+      <div class="week-resource"><a href="https://interviewing.io" target="_blank">Interviewing.io (free practice)</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p3-w7-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>RLHF and reward modelling — how ChatGPT was trained, PPO basics, constitutional AI</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>LLM prompt engineering: chain-of-thought, few-shot, tool use, function calling — implement examples</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Class imbalance: SMOTE, class weights, focal loss — implement in PyTorch on imbalanced dataset</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Write 5 STAR behavioural answers: challenge solved, quick learning, publication story, failure, teamwork</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: real-time ML feature pipeline — Kafka ingestion, feature store, online/offline serving</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Full mock: system design (45 min) + behavioural (30 min). Record and review critically.</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-sat-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-sat-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 8 full-width -->
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w3">Week 8</span><span class="week-title-text">Full Interview Simulation Week</span></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p3-w8-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Simulate full loop: coding (45 min) + ML fundamentals (30 min) — timed, no notes</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Simulate system design round (45 min) — design content recommendation system cold</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Deep project Q&amp;A: answer 20 hard questions about RAG and recommendation systems without hesitation</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Explain both publications to a non-ML person in 2 min each. Practice till completely natural.</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Identify weakest mock round — targeted 2hr practice session on that specific area</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Final resume polish — quantified metrics on every bullet. Both GitHub repos clean and documented.</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p3-w8" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w8" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 4 — APPLY
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-4">
+  <div class="phase-header">
+    <div class="phase-tag p4-tag">Phase 04</div>
+    <h1 class="phase-title">Apply<br><em>+ Iterate</em></h1>
+    <p class="phase-desc">3–5 interview calls per week. Refine after every single one. Your publications are your edge — lead with them.</p>
+    <div class="phase-meta"><span>Week 9–12</span><span>·</span><span>Applications + prep</span><span>·</span><span>~28 days</span></div>
+  </div>
+  <div class="target-companies">
+    <div class="company-tag tier-a">Flipkart</div>
+    <div class="company-tag tier-a">Swiggy</div>
+    <div class="company-tag tier-a">Zomato</div>
+    <div class="company-tag tier-b">Microsoft</div>
+    <div class="company-tag tier-b">Google</div>
+    <div class="company-tag tier-b">Amazon</div>
+    <div class="company-tag tier-c">Series B+ Startups</div>
+    <div class="company-tag tier-c">TCS iON AI roles</div>
+  </div>
+  <div class="weeks-grid">
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w4">Week 9–10</span><span class="week-title-text">Applications Open</span></div>
+      <div class="week-resource"><a href="https://www.linkedin.com/jobs" target="_blank">LinkedIn Jobs</a> · <a href="https://www.naukri.com" target="_blank">Naukri.com</a> · <a href="https://unstop.com" target="_blank">Unstop</a></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p4-w9-daily"><div class="day-tag">Daily</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>2 LeetCode problems every single day — maintain the habit even during application phase</span></label><label class="task-item" data-cat="proj"><input type="checkbox"><span>Apply to 5–8 companies per week via LinkedIn Easy Apply + company careers pages</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Tailor resume summary per JD — 10 min per application, change 2–3 lines max</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>LinkedIn: reach out to 5 VIT alumni or TCS colleagues at target companies for referrals</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Company research: understand ML stack + prepare 3 smart questions for each application</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-thu-fri"><div class="day-tag">Thu–Fri</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>1 hr ML fundamentals revision daily — don't let knowledge decay during application phase</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Weekly mock interview — keep the muscle warm even while applications are live</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p4-w9" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p4-w9" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w4">Week 11–12</span><span class="week-title-text">Interviews + Refinement</span></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p4-w11-post"><div class="day-tag">After each</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Write down every question asked within 30 min of finishing — build your personal question bank</span></label><label class="task-item" data-cat="ml"><input type="checkbox"><span>Identify which questions you fumbled — targeted study on those topics next morning</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w11-pattern"><div class="day-tag">Patterns</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>Failing coding? → 2 extra LeetCode problems/day, focus on your weak patterns specifically</span></label><label class="task-item" data-cat="ml"><input type="checkbox"><span>Failing ML rounds? → Pick 3 wrong topics, spend 2 hours each going deeper</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>Failing design? → One extra mock system design session per week until it clicks</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w12-final"><div class="day-tag">Targets</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>100 LeetCode problems total by end of Week 12</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>10 full mock interview rounds completed across all phases</span></label><label class="task-item" data-cat="proj"><input type="checkbox"><span>Both GitHub projects live, documented, and showing activity</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p4-w11" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-tue">
+          <div class="day-tag">Tue</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Bias-variance tradeoff, overfitting, L1/L2 regularisation — write notes with examples</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Contains Duplicate + Valid Anagram (Easy)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-wed">
+          <div class="day-tag">Wed</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Decision trees, random forests, boosting — XGBoost intuition with sklearn demo</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Product of Array Except Self (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-thu">
+          <div class="day-tag">Thu</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Neural networks: forward pass, backpropagation, activation functions — code a 2-layer net</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Maximum Subarray + Sliding Window Maximum (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-fri">
+          <div class="day-tag">Fri</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>CNNs: conv layers, pooling, receptive fields — tie to your MDPI publication architecture</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 3Sum + Group Anagrams (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-sat">
+          <div class="day-tag">Sat</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Evaluation metrics: precision, recall, F1, AUC-ROC, NDCG — implement ALL from scratch in Python</span></label>
+            <label class="task-item" data-cat="proj"><input type="checkbox"><span>Set up GitHub repo for RAG project — write proper README with architecture diagram</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-sun">
+          <div class="day-tag">Sun</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Weekly review: write 1-page summary of what you learned. Identify gaps explicitly.</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>Revise all 8 LeetCode solutions — explain time/space complexity for each out loud</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- WEEK 2 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w1">Week 2</span><span class="week-title-text">Transformers + Embeddings</span></div>
+      <div class="week-resource"><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY" target="_blank">Karpathy — Build GPT</a> · <a href="https://huggingface.co/learn" target="_blank">HuggingFace course (free)</a></div>
+      <div class="day-list">
+
+        <div class="day-block" data-dayid="p1-w2-mon">
+          <div class="day-tag">Mon</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Attention mechanism — read "Attention is All You Need" abstract + watch Karpathy's GPT lecture</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Valid Parentheses + Min Stack (Easy/Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-tue">
+          <div class="day-tag">Tue</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>BERT vs GPT: encoder vs decoder, masked LM, causal LM — draw the architecture yourself</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Binary Search + Search in Rotated Array (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-wed">
+          <div class="day-tag">Wed</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Embeddings: word2vec, sentence transformers, cosine similarity — implement cosine sim in NumPy</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Number of 1 Bits + Reverse Bits (Easy)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-thu">
+          <div class="day-tag">Thu</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>RAG deep dive: chunking strategies, embedding models, retrieval scoring — implement WITHOUT LangChain</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Climbing Stairs + House Robber (DP intro, Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-fri">
+          <div class="day-tag">Fri</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Fine-tuning vs RAG tradeoffs — when to use each, cost/latency/quality implications</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Longest Palindromic Substring + Coin Change (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-sat">
+          <div class="day-tag">Sat</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="proj"><input type="checkbox"><span>Rebuild RAG: raw FAISS + sentence-transformers, zero LangChain — push complete working code to GitHub</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-sun">
+          <div class="day-tag">Sun</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Mock Q&amp;A: explain your RAG project out loud for 10 minutes without notes. Record yourself.</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>Review all 14+ LeetCode solutions — running total check, note which patterns feel weakest</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 2 — BUILD
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-2">
+  <div class="phase-header">
+    <div class="phase-tag p2-tag">Phase 02</div>
+    <h1 class="phase-title">Project Build<br><em>+ ML Depth</em></h1>
+    <p class="phase-desc">Build the recommendation engine end-to-end. Deploy it live. 60 LeetCode problems total by end of Week 5.</p>
+    <div class="phase-meta"><span>Week 3–5</span><span>·</span><span>3–4 hrs/day</span><span>·</span><span>~21 days</span></div>
+  </div>
+  <div class="weeks-grid">
+    <!-- Week 3 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w2">Week 3</span><span class="week-title-text">Rec Engine: Data + Model</span></div>
+      <div class="week-resource"><a href="https://grouplens.org/datasets/movielens/" target="_blank">MovieLens Dataset</a> · <a href="https://dl.acm.org/doi/10.1145/2959100.2959190" target="_blank">YouTube DNN Paper</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p2-w3-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Study two-tower architecture — read Google's YouTube recommendation paper (2016) fully</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Level Order Traversal + Max Depth Binary Tree (BFS/DFS)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Download MovieLens 1M, explore in Jupyter — user/item stats, rating distribution, cold-start analysis</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Validate BST + Lowest Common Ancestor (Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Build user tower + item tower in PyTorch — train on interaction data, log loss curve in W&amp;B</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Number of Islands + Clone Graph (Graph BFS)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Add content features (genre, year) to item tower — implement hybrid ranking logic</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Course Schedule + Pacific Atlantic Water Flow (Graph)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Evaluate: Precision@K, Recall@K, NDCG. Get numbers you can quote in interviews.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems of your choice</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-sat"><div class="day-tag">Sat</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Study collaborative filtering math: matrix factorisation, SVD — understand what your model actually does</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-sun"><div class="day-tag">Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Push all week's code to GitHub — clear commit messages, update README with results and metrics</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 4 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w2">Week 4</span><span class="week-title-text">Rec Engine: Serve + Deploy</span></div>
+      <div class="week-resource"><a href="https://cloud.google.com/run/docs/quickstarts" target="_blank">GCP Cloud Run quickstart</a> · <a href="https://faiss.ai/" target="_blank">FAISS docs</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p2-w4-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Build FAISS index from trained item embeddings — benchmark ANN query latency, hit sub-10ms</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Merge Intervals + Insert Interval (Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Wrap model in FastAPI: /recommend endpoint takes user_id, returns top-N with scores and metadata</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Top K Frequent Elements + K Closest Points (Heap)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Add Redis caching — cache recommendations with TTL, test cache hit/miss, measure latency diff</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Find Median from Data Stream + Task Scheduler (Heap)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Dockerize: Dockerfile + docker-compose (app + redis). Test full pipeline locally end-to-end.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems — pick weakest area</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Deploy to GCP Cloud Run free tier — live URL, auto-scaling config, test with curl</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Reverse Linked List + Merge Two Sorted Lists (Easy/Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-sat"><div class="day-tag">Sat</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Write final README: architecture diagram, setup guide, API examples, latency/accuracy metrics</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-sun"><div class="day-tag">Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Practice: explain entire recommendation project in 5 min without notes. Time it. Repeat till smooth.</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 5 full-width -->
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w2">Week 5</span><span class="week-title-text">MLOps + Resume Update + DSA Push</span></div>
+      <div class="week-resource"><a href="https://evidentlyai.com/" target="_blank">Evidently AI</a> · <a href="https://wandb.ai" target="_blank">Weights &amp; Biases (free)</a></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p2-w5-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>MLOps: model versioning, feature stores, data drift detection, A/B testing for ML models</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Reorder List + Remove Nth Node (Linked List)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Model monitoring: prediction drift detection — read Evidently AI docs, run on MovieLens data</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Longest Common Subsequence + Edit Distance (DP)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Quantisation + model compression: INT8, ONNX export — convert your PyTorch model to ONNX</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Word Break + Decode Ways (DP)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Update resume: quantified metrics from both projects. Add W&amp;B links. Push GitHub repos.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems — target: 55+ total by end of day</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-fri-sun"><div class="day-tag">Fri–Sun</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Full Phase 1+2 review — reread all notes, identify remaining gaps before moving to system design</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>First mock interview: ask a friend to question you on your projects for 30 min. Record it.</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p2-w5" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w5" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 3 — SYSTEM DESIGN
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-3">
+  <div class="phase-header">
+    <div class="phase-tag p3-tag">Phase 03</div>
+    <h1 class="phase-title">ML System Design<br><em>+ Mock Interviews</em></h1>
+    <p class="phase-desc">Design any production ML system in 45 minutes. Clear mock rounds consistently before applying.</p>
+    <div class="phase-meta"><span>Week 6–8</span><span>·</span><span>3–4 hrs/day</span><span>·</span><span>~21 days</span></div>
+  </div>
+  <div class="tip-box">Do NOT apply to companies before completing this phase. Product companies have 3–6 month cooling-off periods if you fail. Use your one shot wisely.</div>
+  <div class="weeks-grid">
+    <!-- Week 6 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w3">Week 6</span><span class="week-title-text">System Design Foundations</span></div>
+      <div class="week-resource"><a href="https://www.pramp.com" target="_blank">Pramp (free mocks)</a> · Book: ML System Design Interview — Ali Aminian</div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p3-w6-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Framework: clarify requirements → data → model → serving → monitoring. Write it out 5 times.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems (maintain habit)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: YouTube/Netflix recommendation system — write full design doc with diagrams</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: fraud detection system — features, model choice, latency constraints, fallback logic</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: search ranking system — query understanding, re-ranking, personalisation layers</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: LLM serving at scale — batching, KV cache, load balancing, cost optimisation</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>First full mock on Pramp: coding round (45 min) + ML fundamentals round (30 min)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-sat-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-sat-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 7 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w3">Week 7</span><span class="week-title-text">Advanced ML + Behavioural</span></div>
+      <div class="week-resource"><a href="https://interviewing.io" target="_blank">Interviewing.io (free practice)</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p3-w7-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>RLHF and reward modelling — how ChatGPT was trained, PPO basics, constitutional AI</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>LLM prompt engineering: chain-of-thought, few-shot, tool use, function calling — implement examples</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Class imbalance: SMOTE, class weights, focal loss — implement in PyTorch on imbalanced dataset</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Write 5 STAR behavioural answers: challenge solved, quick learning, publication story, failure, teamwork</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: real-time ML feature pipeline — Kafka ingestion, feature store, online/offline serving</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Full mock: system design (45 min) + behavioural (30 min). Record and review critically.</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-sat-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-sat-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 8 full-width -->
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w3">Week 8</span><span class="week-title-text">Full Interview Simulation Week</span></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p3-w8-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Simulate full loop: coding (45 min) + ML fundamentals (30 min) — timed, no notes</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Simulate system design round (45 min) — design content recommendation system cold</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Deep project Q&amp;A: answer 20 hard questions about RAG and recommendation systems without hesitation</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Explain both publications to a non-ML person in 2 min each. Practice till completely natural.</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Identify weakest mock round — targeted 2hr practice session on that specific area</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Final resume polish — quantified metrics on every bullet. Both GitHub repos clean and documented.</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p3-w8" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w8" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 4 — APPLY
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-4">
+  <div class="phase-header">
+    <div class="phase-tag p4-tag">Phase 04</div>
+    <h1 class="phase-title">Apply<br><em>+ Iterate</em></h1>
+    <p class="phase-desc">3–5 interview calls per week. Refine after every single one. Your publications are your edge — lead with them.</p>
+    <div class="phase-meta"><span>Week 9–12</span><span>·</span><span>Applications + prep</span><span>·</span><span>~28 days</span></div>
+  </div>
+  <div class="target-companies">
+    <div class="company-tag tier-a">Flipkart</div>
+    <div class="company-tag tier-a">Swiggy</div>
+    <div class="company-tag tier-a">Zomato</div>
+    <div class="company-tag tier-b">Microsoft</div>
+    <div class="company-tag tier-b">Google</div>
+    <div class="company-tag tier-b">Amazon</div>
+    <div class="company-tag tier-c">Series B+ Startups</div>
+    <div class="company-tag tier-c">TCS iON AI roles</div>
+  </div>
+  <div class="weeks-grid">
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w4">Week 9–10</span><span class="week-title-text">Applications Open</span></div>
+      <div class="week-resource"><a href="https://www.linkedin.com/jobs" target="_blank">LinkedIn Jobs</a> · <a href="https://www.naukri.com" target="_blank">Naukri.com</a> · <a href="https://unstop.com" target="_blank">Unstop</a></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p4-w9-daily"><div class="day-tag">Daily</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>2 LeetCode problems every single day — maintain the habit even during application phase</span></label><label class="task-item" data-cat="proj"><input type="checkbox"><span>Apply to 5–8 companies per week via LinkedIn Easy Apply + company careers pages</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Tailor resume summary per JD — 10 min per application, change 2–3 lines max</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>LinkedIn: reach out to 5 VIT alumni or TCS colleagues at target companies for referrals</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Company research: understand ML stack + prepare 3 smart questions for each application</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-thu-fri"><div class="day-tag">Thu–Fri</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>1 hr ML fundamentals revision daily — don't let knowledge decay during application phase</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Weekly mock interview — keep the muscle warm even while applications are live</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p4-w9" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p4-w9" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w4">Week 11–12</span><span class="week-title-text">Interviews + Refinement</span></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p4-w11-post"><div class="day-tag">After each</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Write down every question asked within 30 min of finishing — build your personal question bank</span></label><label class="task-item" data-cat="ml"><input type="checkbox"><span>Identify which questions you fumbled — targeted study on those topics next morning</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w11-pattern"><div class="day-tag">Patterns</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>Failing coding? → 2 extra LeetCode problems/day, focus on your weak patterns specifically</span></label><label class="task-item" data-cat="ml"><input type="checkbox"><span>Failing ML rounds? → Pick 3 wrong topics, spend 2 hours each going deeper</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>Failing design? → One extra mock system design session per week until it clicks</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w12-final"><div class="day-tag">Targets</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>100 LeetCode problems total by end of Week 12</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>10 full mock interview rounds completed across all phases</span></label><label class="task-item" data-cat="proj"><input type="checkbox"><span>Both GitHub projects live, documented, and showing activity</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p4-w11" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>" style="display:none;" onclick="openFileInNewTabDirect('<button class="btn-day" data-filebtn="p1-w1-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-tue">
+          <div class="day-tag">Tue</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Bias-variance tradeoff, overfitting, L1/L2 regularisation — write notes with examples</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Contains Duplicate + Valid Anagram (Easy)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-wed">
+          <div class="day-tag">Wed</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Decision trees, random forests, boosting — XGBoost intuition with sklearn demo</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Product of Array Except Self (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-thu">
+          <div class="day-tag">Thu</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Neural networks: forward pass, backpropagation, activation functions — code a 2-layer net</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Maximum Subarray + Sliding Window Maximum (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-fri">
+          <div class="day-tag">Fri</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>CNNs: conv layers, pooling, receptive fields — tie to your MDPI publication architecture</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 3Sum + Group Anagrams (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-sat">
+          <div class="day-tag">Sat</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Evaluation metrics: precision, recall, F1, AUC-ROC, NDCG — implement ALL from scratch in Python</span></label>
+            <label class="task-item" data-cat="proj"><input type="checkbox"><span>Set up GitHub repo for RAG project — write proper README with architecture diagram</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+        <div class="day-block" data-dayid="p1-w1-sun">
+          <div class="day-tag">Sun</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Weekly review: write 1-page summary of what you learned. Identify gaps explicitly.</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>Revise all 8 LeetCode solutions — explain time/space complexity for each out loud</span></label>
+          </div>
+        </div>
+        <div class="day-actions">
+          <span class="day-actions-label">Day</span>
+          <button class="btn-day" data-filebtn="p1-w1-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>
+          <button class="btn-day" data-notebtn="p1-w1-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- WEEK 2 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w1">Week 2</span><span class="week-title-text">Transformers + Embeddings</span></div>
+      <div class="week-resource"><a href="https://www.youtube.com/watch?v=kCc8FmEb1nY" target="_blank">Karpathy — Build GPT</a> · <a href="https://huggingface.co/learn" target="_blank">HuggingFace course (free)</a></div>
+      <div class="day-list">
+
+        <div class="day-block" data-dayid="p1-w2-mon">
+          <div class="day-tag">Mon</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Attention mechanism — read "Attention is All You Need" abstract + watch Karpathy's GPT lecture</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Valid Parentheses + Min Stack (Easy/Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-tue">
+          <div class="day-tag">Tue</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>BERT vs GPT: encoder vs decoder, masked LM, causal LM — draw the architecture yourself</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Binary Search + Search in Rotated Array (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-wed">
+          <div class="day-tag">Wed</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Embeddings: word2vec, sentence transformers, cosine similarity — implement cosine sim in NumPy</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Number of 1 Bits + Reverse Bits (Easy)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-thu">
+          <div class="day-tag">Thu</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>RAG deep dive: chunking strategies, embedding models, retrieval scoring — implement WITHOUT LangChain</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Climbing Stairs + House Robber (DP intro, Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-fri">
+          <div class="day-tag">Fri</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Fine-tuning vs RAG tradeoffs — when to use each, cost/latency/quality implications</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Longest Palindromic Substring + Coin Change (Medium)</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-sat">
+          <div class="day-tag">Sat</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="proj"><input type="checkbox"><span>Rebuild RAG: raw FAISS + sentence-transformers, zero LangChain — push complete working code to GitHub</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+        <div class="day-block" data-dayid="p1-w2-sun">
+          <div class="day-tag">Sun</div>
+          <div class="tasks">
+            <label class="task-item" data-cat="ml"><input type="checkbox"><span>Mock Q&amp;A: explain your RAG project out loud for 10 minutes without notes. Record yourself.</span></label>
+            <label class="task-item" data-cat="dsa"><input type="checkbox"><span>Review all 14+ LeetCode solutions — running total check, note which patterns feel weakest</span></label>
+          </div>
+        </div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p1-w2-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p1-w2-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 2 — BUILD
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-2">
+  <div class="phase-header">
+    <div class="phase-tag p2-tag">Phase 02</div>
+    <h1 class="phase-title">Project Build<br><em>+ ML Depth</em></h1>
+    <p class="phase-desc">Build the recommendation engine end-to-end. Deploy it live. 60 LeetCode problems total by end of Week 5.</p>
+    <div class="phase-meta"><span>Week 3–5</span><span>·</span><span>3–4 hrs/day</span><span>·</span><span>~21 days</span></div>
+  </div>
+  <div class="weeks-grid">
+    <!-- Week 3 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w2">Week 3</span><span class="week-title-text">Rec Engine: Data + Model</span></div>
+      <div class="week-resource"><a href="https://grouplens.org/datasets/movielens/" target="_blank">MovieLens Dataset</a> · <a href="https://dl.acm.org/doi/10.1145/2959100.2959190" target="_blank">YouTube DNN Paper</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p2-w3-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Study two-tower architecture — read Google's YouTube recommendation paper (2016) fully</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Level Order Traversal + Max Depth Binary Tree (BFS/DFS)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Download MovieLens 1M, explore in Jupyter — user/item stats, rating distribution, cold-start analysis</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Validate BST + Lowest Common Ancestor (Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Build user tower + item tower in PyTorch — train on interaction data, log loss curve in W&amp;B</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Number of Islands + Clone Graph (Graph BFS)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Add content features (genre, year) to item tower — implement hybrid ranking logic</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Course Schedule + Pacific Atlantic Water Flow (Graph)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Evaluate: Precision@K, Recall@K, NDCG. Get numbers you can quote in interviews.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems of your choice</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-sat"><div class="day-tag">Sat</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Study collaborative filtering math: matrix factorisation, SVD — understand what your model actually does</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w3-sun"><div class="day-tag">Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Push all week's code to GitHub — clear commit messages, update README with results and metrics</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w3-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w3-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 4 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w2">Week 4</span><span class="week-title-text">Rec Engine: Serve + Deploy</span></div>
+      <div class="week-resource"><a href="https://cloud.google.com/run/docs/quickstarts" target="_blank">GCP Cloud Run quickstart</a> · <a href="https://faiss.ai/" target="_blank">FAISS docs</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p2-w4-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Build FAISS index from trained item embeddings — benchmark ANN query latency, hit sub-10ms</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Merge Intervals + Insert Interval (Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Wrap model in FastAPI: /recommend endpoint takes user_id, returns top-N with scores and metadata</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Top K Frequent Elements + K Closest Points (Heap)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Add Redis caching — cache recommendations with TTL, test cache hit/miss, measure latency diff</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Find Median from Data Stream + Task Scheduler (Heap)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Dockerize: Dockerfile + docker-compose (app + redis). Test full pipeline locally end-to-end.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems — pick weakest area</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Deploy to GCP Cloud Run free tier — live URL, auto-scaling config, test with curl</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Reverse Linked List + Merge Two Sorted Lists (Easy/Medium)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-sat"><div class="day-tag">Sat</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Write final README: architecture diagram, setup guide, API examples, latency/accuracy metrics</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-sat" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-sat" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p2-w4-sun"><div class="day-tag">Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Practice: explain entire recommendation project in 5 min without notes. Time it. Repeat till smooth.</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p2-w4-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w4-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 5 full-width -->
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w2">Week 5</span><span class="week-title-text">MLOps + Resume Update + DSA Push</span></div>
+      <div class="week-resource"><a href="https://evidentlyai.com/" target="_blank">Evidently AI</a> · <a href="https://wandb.ai" target="_blank">Weights &amp; Biases (free)</a></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p2-w5-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>MLOps: model versioning, feature stores, data drift detection, A/B testing for ML models</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Reorder List + Remove Nth Node (Linked List)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Model monitoring: prediction drift detection — read Evidently AI docs, run on MovieLens data</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Longest Common Subsequence + Edit Distance (DP)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Quantisation + model compression: INT8, ONNX export — convert your PyTorch model to ONNX</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: Word Break + Decode Ways (DP)</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Update resume: quantified metrics from both projects. Add W&amp;B links. Push GitHub repos.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems — target: 55+ total by end of day</span></label></div></div>
+        <div class="day-block" data-dayid="p2-w5-fri-sun"><div class="day-tag">Fri–Sun</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Full Phase 1+2 review — reread all notes, identify remaining gaps before moving to system design</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>First mock interview: ask a friend to question you on your projects for 30 min. Record it.</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p2-w5" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p2-w5" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 3 — SYSTEM DESIGN
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-3">
+  <div class="phase-header">
+    <div class="phase-tag p3-tag">Phase 03</div>
+    <h1 class="phase-title">ML System Design<br><em>+ Mock Interviews</em></h1>
+    <p class="phase-desc">Design any production ML system in 45 minutes. Clear mock rounds consistently before applying.</p>
+    <div class="phase-meta"><span>Week 6–8</span><span>·</span><span>3–4 hrs/day</span><span>·</span><span>~21 days</span></div>
+  </div>
+  <div class="tip-box">Do NOT apply to companies before completing this phase. Product companies have 3–6 month cooling-off periods if you fail. Use your one shot wisely.</div>
+  <div class="weeks-grid">
+    <!-- Week 6 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w3">Week 6</span><span class="week-title-text">System Design Foundations</span></div>
+      <div class="week-resource"><a href="https://www.pramp.com" target="_blank">Pramp (free mocks)</a> · Book: ML System Design Interview — Ali Aminian</div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p3-w6-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Framework: clarify requirements → data → model → serving → monitoring. Write it out 5 times.</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems (maintain habit)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: YouTube/Netflix recommendation system — write full design doc with diagrams</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: fraud detection system — features, model choice, latency constraints, fallback logic</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: search ranking system — query understanding, re-ranking, personalisation layers</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: LLM serving at scale — batching, KV cache, load balancing, cost optimisation</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w6-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>First full mock on Pramp: coding round (45 min) + ML fundamentals round (30 min)</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w6-sat-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w6-sat-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 7 -->
+    <div class="week-card">
+      <div class="week-header"><span class="week-tag w3">Week 7</span><span class="week-title-text">Advanced ML + Behavioural</span></div>
+      <div class="week-resource"><a href="https://interviewing.io" target="_blank">Interviewing.io (free practice)</a></div>
+      <div class="day-list">
+        <div class="day-block" data-dayid="p3-w7-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>RLHF and reward modelling — how ChatGPT was trained, PPO basics, constitutional AI</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-mon" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-mon" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>LLM prompt engineering: chain-of-thought, few-shot, tool use, function calling — implement examples</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-tue" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-tue" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Class imbalance: SMOTE, class weights, focal loss — implement in PyTorch on imbalanced dataset</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-wed" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-wed" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Write 5 STAR behavioural answers: challenge solved, quick learning, publication story, failure, teamwork</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-thu" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-thu" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Design: real-time ML feature pipeline — Kafka ingestion, feature store, online/offline serving</span></label><label class="task-item" data-cat="dsa"><input type="checkbox"><span>LeetCode: 2 medium/hard problems</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-fri" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-fri" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+        <div class="day-block" data-dayid="p3-w7-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Full mock: system design (45 min) + behavioural (30 min). Record and review critically.</span></label></div></div>
+        <div class="day-actions"><span class="day-actions-label">Day</span><button class="btn-day" data-filebtn="p3-w7-sat-sun" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w7-sat-sun" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+      </div>
+    </div>
+
+    <!-- Week 8 full-width -->
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w3">Week 8</span><span class="week-title-text">Full Interview Simulation Week</span></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p3-w8-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Simulate full loop: coding (45 min) + ML fundamentals (30 min) — timed, no notes</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Simulate system design round (45 min) — design content recommendation system cold</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Deep project Q&amp;A: answer 20 hard questions about RAG and recommendation systems without hesitation</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-thu"><div class="day-tag">Thu</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>Explain both publications to a non-ML person in 2 min each. Practice till completely natural.</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-fri"><div class="day-tag">Fri</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Identify weakest mock round — targeted 2hr practice session on that specific area</span></label></div></div>
+        <div class="day-block" data-dayid="p3-w8-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Final resume polish — quantified metrics on every bullet. Both GitHub repos clean and documented.</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p3-w8" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p3-w8" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════════════════════════════════
+     PHASE 4 — APPLY
+════════════════════════════════════ -->
+<section class="phase-section" id="phase-4">
+  <div class="phase-header">
+    <div class="phase-tag p4-tag">Phase 04</div>
+    <h1 class="phase-title">Apply<br><em>+ Iterate</em></h1>
+    <p class="phase-desc">3–5 interview calls per week. Refine after every single one. Your publications are your edge — lead with them.</p>
+    <div class="phase-meta"><span>Week 9–12</span><span>·</span><span>Applications + prep</span><span>·</span><span>~28 days</span></div>
+  </div>
+  <div class="target-companies">
+    <div class="company-tag tier-a">Flipkart</div>
+    <div class="company-tag tier-a">Swiggy</div>
+    <div class="company-tag tier-a">Zomato</div>
+    <div class="company-tag tier-b">Microsoft</div>
+    <div class="company-tag tier-b">Google</div>
+    <div class="company-tag tier-b">Amazon</div>
+    <div class="company-tag tier-c">Series B+ Startups</div>
+    <div class="company-tag tier-c">TCS iON AI roles</div>
+  </div>
+  <div class="weeks-grid">
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w4">Week 9–10</span><span class="week-title-text">Applications Open</span></div>
+      <div class="week-resource"><a href="https://www.linkedin.com/jobs" target="_blank">LinkedIn Jobs</a> · <a href="https://www.naukri.com" target="_blank">Naukri.com</a> · <a href="https://unstop.com" target="_blank">Unstop</a></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p4-w9-daily"><div class="day-tag">Daily</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>2 LeetCode problems every single day — maintain the habit even during application phase</span></label><label class="task-item" data-cat="proj"><input type="checkbox"><span>Apply to 5–8 companies per week via LinkedIn Easy Apply + company careers pages</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-mon"><div class="day-tag">Mon</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>Tailor resume summary per JD — 10 min per application, change 2–3 lines max</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-tue"><div class="day-tag">Tue</div><div class="tasks"><label class="task-item" data-cat="proj"><input type="checkbox"><span>LinkedIn: reach out to 5 VIT alumni or TCS colleagues at target companies for referrals</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-wed"><div class="day-tag">Wed</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Company research: understand ML stack + prepare 3 smart questions for each application</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-thu-fri"><div class="day-tag">Thu–Fri</div><div class="tasks"><label class="task-item" data-cat="ml"><input type="checkbox"><span>1 hr ML fundamentals revision daily — don't let knowledge decay during application phase</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w9-sat-sun"><div class="day-tag">Sat–Sun</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Weekly mock interview — keep the muscle warm even while applications are live</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p4-w9" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button><button class="btn-day" data-notebtn="p4-w9" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+
+    <div class="week-card full-width">
+      <div class="week-header"><span class="week-tag w4">Week 11–12</span><span class="week-title-text">Interviews + Refinement</span></div>
+      <div class="day-list two-col">
+        <div class="day-block" data-dayid="p4-w11-post"><div class="day-tag">After each</div><div class="tasks"><label class="task-item" data-cat="sd"><input type="checkbox"><span>Write down every question asked within 30 min of finishing — build your personal question bank</span></label><label class="task-item" data-cat="ml"><input type="checkbox"><span>Identify which questions you fumbled — targeted study on those topics next morning</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w11-pattern"><div class="day-tag">Patterns</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>Failing coding? → 2 extra LeetCode problems/day, focus on your weak patterns specifically</span></label><label class="task-item" data-cat="ml"><input type="checkbox"><span>Failing ML rounds? → Pick 3 wrong topics, spend 2 hours each going deeper</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>Failing design? → One extra mock system design session per week until it clicks</span></label></div></div>
+        <div class="day-block" data-dayid="p4-w12-final"><div class="day-tag">Targets</div><div class="tasks"><label class="task-item" data-cat="dsa"><input type="checkbox"><span>100 LeetCode problems total by end of Week 12</span></label><label class="task-item" data-cat="sd"><input type="checkbox"><span>10 full mock interview rounds completed across all phases</span></label><label class="task-item" data-cat="proj"><input type="checkbox"><span>Both GitHub projects live, documented, and showing activity</span></label></div></div>
+      </div>
+      <div class="day-actions" style="padding:8px 16px 10px;"><span class="day-actions-label">Week</span><button class="btn-day" data-filebtn="p4-w11" onclick="openNotesViewer(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 2h8l2 2v10H3V2z"/><path d="M9 2v3h3"/><path d="M5 8h6M5 11h4"/></svg><span class="file-btn-label">Upload notes</span></button>')" title="Open in new tab"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 2H2v8h8V7M7 1h4v4M10 2L6 6" stroke-linecap="round" stroke-linejoin="round"/></svg>&#8599;</button><button class="btn-day" data-notebtn="p4-w11" onclick="toggleNotes(this)"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M2 3h12v9H2z"/><path d="M5 7h6M5 10h4"/></svg>Special notes</button></div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
